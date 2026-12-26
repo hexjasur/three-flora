@@ -26,10 +26,10 @@
 
 ## Install
 
-The first npm release is on its way. Until then, install from GitHub:
+Not on npm yet. Until the first release, install from GitHub (npm 12 needs the flag, because it blocks git packages by default):
 
 ```sh
-npm install github:hexjasur/three-flora three
+npm install github:hexjasur/three-flora three --allow-git=root
 ```
 
 ## Quick start
