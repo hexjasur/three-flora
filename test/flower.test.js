@@ -28,6 +28,29 @@ for (const name of species) {
   });
 }
 
+for (const name of species) {
+  test(`${name}: light geometry is lighter, valid and keeps the size`, () => {
+    const f = new Flower({ species: name });
+    const { geometry } = f;
+    const light = f.lightGeometry();
+    const full = geometry.index.count / 3;
+    const left = light.index.count / 3;
+    console.log(`${name}: ${full} -> ${left} triangles`);
+    assert.ok(left > 300 && left < full * 0.4, `${left} of ${full} triangles`);
+    const count = light.getAttribute('position').count;
+    assert.ok(light.index.array.every((i) => i < count));
+    for (const key of Object.keys(geometry.attributes)) {
+      assert.equal(light.getAttribute(key).count, count);
+      assert.ok(light.getAttribute(key).array.every(Number.isFinite), `${key} has NaN`);
+    }
+    const a = geometry.boundingBox;
+    const b = light.boundingBox;
+    assert.ok(a.min.distanceTo(b.min) < 0.1 && a.max.distanceTo(b.max) < 0.1, 'size changed');
+    assert.ok(f.lightGeometry(0.2).index.count < light.index.count);
+    assert.deepEqual(f.lightGeometry(1).getAttribute('position').array, positions(f));
+  });
+}
+
 test('grow opens from 0 to the target', () => {
   const f = new Flower({ species: 'tulip' });
   f.grow(1);

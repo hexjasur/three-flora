@@ -61,7 +61,9 @@ const tipward = (u) => 0.3 * u + 0.7 * (1 - (1 - u) ** 2.4);
  * Parts grow from the origin along +Y and lean toward +Z.
  */
 export class Builder {
-  constructor() {
+  /** `detail` below 1 draws every part with fewer pieces, for a plant that is seen from afar. */
+  constructor(detail = 1) {
+    this.detail = detail;
     for (const key in store) {
       store[key].length = 0;
       this[key] = store[key];
@@ -70,6 +72,11 @@ export class Builder {
     this.seams = [];
     this.matrix = new Matrix4();
     this.rgb = [0, 0, 0];
+  }
+
+  /** `count` pieces at full detail, never fewer than `least` (or than asked for). */
+  pieces(count, least) {
+    return Math.max(Math.min(count, least), Math.round(count * this.detail));
   }
 
   within(matrix, draw) {
@@ -113,6 +120,8 @@ export class Builder {
 
   /** A thin petal or leaf. `angle(t)` is the lean from vertical along its length. */
   sheet({ length, width, shape, angle, color, cup = 0, ruffle = 0, waves = 5, phase = 0, notch = 0, twist = 0, soft = 1, rows = 14, cols = 8 }) {
+    rows = this.pieces(rows, 4);
+    cols = this.pieces(cols, 2);
     let y = 0;
     let z = 0;
     let before = 0;
@@ -143,6 +152,8 @@ export class Builder {
 
   /** A solid part: fleshy leaf, claw, stamen, whisker. `flat` squashes it, `keel` sharpens the underside. */
   pod({ length, radius, shape = () => 1, angle = () => 0, color, flat = 1, keel = 0, soft = 0, rows = 10, sides = 8 }) {
+    rows = this.pieces(rows, rows > 2 ? 3 : 1);
+    sides = this.pieces(sides, 3);
     let y = 0;
     let z = 0;
     let before = 0;
@@ -168,6 +179,8 @@ export class Builder {
 
   /** A stem or root through points. `radius` is a number or a function of t. */
   tube(points, radius, color, { rows = 24, sides = 8 } = {}) {
+    rows = this.pieces(rows, 6);
+    sides = this.pieces(sides, 3);
     const curve = new CatmullRomCurve3(points.map((p) => new Vector3(...p)));
     const { normals, binormals } = curve.computeFrenetFrames(rows, false);
     for (let i = 0; i <= rows; i++) {
@@ -191,11 +204,17 @@ export class Builder {
     return curve;
   }
 
-  /** A turned body. `profile` is [[radius, y], ...]; `ridge(theta, t)` scales the radius, `bump` the height. */
-  lathe(profile, color, { sides = 48, ridge = () => 1, bump = () => 1 } = {}) {
-    const rows = profile.length - 1;
-    for (let i = 0; i <= rows; i++) {
-      const t = i / rows;
+  /**
+   * A turned body. `profile` is [[radius, y], ...]; `ridge(theta, t)` scales the radius, `bump` the height.
+   * `folds` is how often the ridge repeats, so that every fold keeps the same number of sides.
+   */
+  lathe(profile, color, { sides = 48, ridge = () => 1, bump = () => 1, folds = 1 } = {}) {
+    const last = profile.length - 1;
+    const rows = this.pieces(last, 6);
+    sides = folds * this.pieces(sides / folds, folds > 1 ? 2 : 10);
+    for (let n = 0; n <= rows; n++) {
+      const i = Math.round((n / rows) * last);
+      const t = i / last;
       for (let j = 0; j <= sides; j++) {
         const th = (j / sides) * TAU;
         const k = ridge(th, t);

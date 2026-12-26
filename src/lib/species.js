@@ -498,7 +498,7 @@ function barrel(b, { rng, bloom }) {
     put(out, deep);
     blend(out, fresh, crest(th));
     blend(out, wool, smooth(0.9, 0.97, t));
-  }, { sides: ribs * 8, ridge });
+  }, { sides: ribs * 8, folds: ribs, ridge });
 
   const gold = fade('#c98f1e', '#ffe48a', 0, 0.8);
   const tuft = flat('#efe0ae');

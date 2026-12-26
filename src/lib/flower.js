@@ -109,6 +109,10 @@ export class Flower extends Mesh {
   get wind() { return this.uniforms.uWind.value; }
   set wind(value) { this.uniforms.uWind.value = value; }
 
+  /** How strongly sunlight shines through thin petals. Lower it at dusk, 0 at night. */
+  get glow() { return this.uniforms.uGlow.value; }
+  set glow(value) { this.uniforms.uGlow.value = value; }
+
   /** Direction the sun shines from, used for light passing through petals. */
   get sun() { return this.uniforms.uSun.value; }
 
@@ -127,6 +131,14 @@ export class Flower extends Mesh {
     if (t === 1) this.#opening = null;
   }
 
+  /**
+   * A new, much lighter geometry of the plant as it is now, for the distance and for shadows.
+   * Use it with `flower.material`, so it sways with the original. `detail` is 0 to 1, 1 being the full plant.
+   */
+  lightGeometry(detail = 0.35) {
+    return this.#build(new BufferGeometry(), detail);
+  }
+
   dispose() {
     this.geometry.dispose();
     this.material.dispose();
@@ -138,10 +150,10 @@ export class Flower extends Mesh {
     this.#build();
   }
 
-  #build() {
-    const builder = new Builder();
+  #build(geometry = this.geometry, detail = 1) {
+    const builder = new Builder(detail);
     const { build, sway: weight } = SPECIES[this.#species];
     build(builder, { rng: createRng(this.#seed), bloom: this.#bloom });
-    builder.write(this.geometry, weight);
+    return builder.write(geometry, weight);
   }
 }

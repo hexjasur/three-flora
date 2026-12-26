@@ -88,11 +88,28 @@ Plants are not to scale with each other: all are roughly one to two units tall, 
 | `flower.bloom` | Set opening yourself, `0` to `1`. Rebuilds the mesh |
 | `flower.seed` | Another plant of the same species. Rebuilds the mesh |
 | `flower.wind` | Wind strength, `0` is still. No rebuild |
+| `flower.glow` | How strongly sunlight shines through petals, default `0.55`. Use `0` at night |
+| `flower.lightGeometry(detail = 0.35)` | A lighter copy of the geometry, see below |
 | `flower.sun` | `Vector3`, direction the light comes from |
 | `flower.dispose()` | Free GPU memory |
 | `species` | Array of all species names |
 
 A plant has 10,000 to 80,000 vertices, and changing `bloom` rebuilds them on the CPU. That is fine for a few plants in close-up. For a meadow, set `bloom` once and share the geometry with `InstancedMesh`.
+
+### Far away
+
+`lightGeometry()` gives a copy with about 3,000 to 12,000 triangles instead of 19,000 to 75,000 (the spiny barrel cactus goes from 96,000 to 34,000). Draw it with the same material, and it sways together with the original:
+
+```js
+import { LOD, Mesh } from 'three';
+
+const lod = new LOD();
+lod.addLevel(flower, 0);
+lod.addLevel(new Mesh(flower.lightGeometry(), flower.material), 8); // from 8 units away
+scene.add(lod);
+```
+
+It is also a good shadow caster. The copy keeps the shape it was made from: after changing `bloom` or `seed`, make a new one.
 
 ## Development
 

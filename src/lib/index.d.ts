@@ -27,11 +27,19 @@ export declare class Flower extends Mesh<BufferGeometry, MeshPhysicalMaterial> {
   bloom: number;
   /** Changes immediately, without rebuilding */
   wind: number;
+  /** How strongly sunlight shines through thin petals. Default 0.55; lower it at dusk, 0 at night */
+  glow: number;
   /** Direction the sunlight comes from; change it with `flower.sun.copy(light.position)` */
   readonly sun: Vector3;
   /** Open from a bud to `to` */
   grow(seconds?: number, to?: number): void;
   /** Call every frame with the elapsed seconds since the last one */
   update(delta: number): void;
+  /**
+   * A new, much lighter geometry of the plant as it is now, for the distance and for shadows.
+   * Use it with `flower.material`. `detail` is 0 to 1, default 0.35.
+   * It does not follow later changes of `bloom` or `seed`; dispose it yourself.
+   */
+  lightGeometry(detail?: number): BufferGeometry;
   dispose(): void;
 }
