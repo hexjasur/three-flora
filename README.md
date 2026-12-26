@@ -5,6 +5,7 @@
 **Procedural 3D flowers for [Three.js](https://threejs.org): 12 real, rare plants that open from bud to bloom.**
 
 [![Demo deploy](https://github.com/hexjasur/three-flora/actions/workflows/pages.yml/badge.svg)](https://github.com/hexjasur/three-flora/actions/workflows/pages.yml)
+[![npm version](https://img.shields.io/npm/v/three-flora?color=5b1230)](https://www.npmjs.com/package/three-flora)
 [![Three.js r180+](https://img.shields.io/badge/three.js-r180%2B-5b1230)](https://threejs.org)
 [![MIT license](https://img.shields.io/badge/license-MIT-5b1230)](LICENSE)
 
@@ -26,10 +27,8 @@
 
 ## Install
 
-Not on npm yet. Until the first release, install from GitHub (npm 12 needs the flag, because it blocks git packages by default):
-
 ```sh
-npm install github:hexjasur/three-flora three --allow-git=root
+npm install three-flora three
 ```
 
 ## Quick start
