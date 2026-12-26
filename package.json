@@ -1,0 +1,70 @@
+{
+  "name": "three-flora",
+  "version": "0.1.0",
+  "description": "Procedural 3D flowers for Three.js: 12 real rare plants that open, sway and glow in the sun",
+  "author": "Jasurbek Haydarov",
+  "license": "MIT",
+  "type": "module",
+  "main": "./build/three-flora.js",
+  "module": "./build/three-flora.js",
+  "types": "./build/three-flora.d.ts",
+  "exports": {
+    ".": {
+      "types": "./build/three-flora.d.ts",
+      "default": "./build/three-flora.js"
+    }
+  },
+  "files": [
+    "build"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run build:lib && npm run build:app",
+    "build:lib": "vite build --config vite.lib.config.js",
+    "build:app": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "prepare": "npm run build:lib",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "three",
+    "threejs",
+    "three.js",
+    "webgl",
+    "3d",
+    "procedural",
+    "procedural-generation",
+    "generator",
+    "flower",
+    "flowers",
+    "plant",
+    "botany",
+    "cactus",
+    "succulent",
+    "orchid",
+    "tulip",
+    "vegetation",
+    "nature",
+    "wind",
+    "glb"
+  ],
+  "peerDependencies": {
+    "three": ">=0.180.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/brygada-1918": "^5.0.0",
+    "@fontsource-variable/golos-text": "^5.0.0",
+    "three": "^0.188.0",
+    "vite": "^8.4.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hexjasur/three-flora.git"
+  },
+  "homepage": "https://hexjasur.github.io/three-flora/",
+  "bugs": {
+    "url": "https://github.com/hexjasur/three-flora/issues"
+  }
+}

@@ -1,0 +1,118 @@
+name: Release
+
+# A new version in package.json on main goes to npm and gets a GitHub release.
+# The first version has to be published by hand; until then this workflow does nothing.
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.npm.outputs.version }}
+      publish: ${{ steps.npm.outputs.publish }}
+      ready: ${{ steps.npm.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare package.json with npm
+        id: npm
+        run: |
+          set -euo pipefail
+          name="$(jq -r .name package.json)"
+          version="$(jq -r .version package.json)"
+          status() { curl -sS --retry 3 -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/$1"; }
+          package="$(status "$name")"
+          release="$(status "$name/$version")"
+          echo "package: $package, $version: $release"
+          ready=true
+          case "$package/$release" in
+            200/200) publish=false ;;
+            200/404) publish=true ;;
+            404/*) echo "::notice::$name is not on npm yet. Publish the first version by hand."; publish=false; ready=false ;;
+            *) echo "::error::Unexpected answer from npm"; exit 1 ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing: no stored token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      # prepare builds the library, prepublishOnly runs the tests
+      - run: npm publish --provenance --access public
+
+  # GitHub Packages accepts only @owner/name, so the name changes here
+  github-packages:
+    needs: [check, publish]
+    if: ${{ !cancelled() && needs.check.outputs.ready == 'true' && (needs.publish.result == 'success' || needs.publish.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      NODE_AUTH_TOKEN: ${{ github.token }}
+      NAME: "@${{ github.repository }}"
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+          registry-url: https://npm.pkg.github.com
+          scope: "@${{ github.repository_owner }}"
+      - name: Publish to GitHub Packages if it is missing
+        run: |
+          set -euo pipefail
+          if [ "$(npm view "$NAME@$VERSION" version 2>/dev/null || true)" = "$VERSION" ]; then
+            echo "$NAME@$VERSION is already there"
+            exit 0
+          fi
+          npm ci --registry=https://registry.npmjs.org
+          npm pkg set name="$NAME"
+          npm publish
+
+  github-release:
+    needs: [check, publish]
+    if: ${{ !cancelled() && needs.check.outputs.ready == 'true' && (needs.publish.result == 'success' || needs.publish.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.check.outputs.version }}
+    steps:
+      - name: Create the GitHub release if it is missing
+        run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
